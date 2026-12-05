@@ -24,7 +24,7 @@ class CandidatoServlet extends HttpServlet {
         this.candidatoController = new CandidatoController()
     }
 
-    // 2. TRATATIVA DE CORS (Para o seu Frontend TypeScript não chiar)
+    // 2. TRATATIVA DE CORS
     @Override
     protected void doOptions(HttpServletRequest request, HttpServletResponse response) {
         setAccessControlHeaders(response)
@@ -35,8 +35,8 @@ class CandidatoServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
         setAccessControlHeaders(response)
+        request.setCharacterEncoding("UTF-8")
         response.setContentType("application/json")
-        response.setCharacterEncoding("UTF-8")
 
         try {
             // Lê o JSON do corpo da requisição
@@ -82,6 +82,38 @@ class CandidatoServlet extends HttpServlet {
             e.printStackTrace()
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR) // HTTP 500
             response.getWriter().write(JsonOutput.toJson([erro: "Erro interno no Servlet: " + e.message]))
+        }
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) {
+        setAccessControlHeaders(response)
+        response.setContentType("application/json")
+        response.setCharacterEncoding("UTF-8")
+
+        try {
+            def candidatos = candidatoController.listar()
+            def resposta = candidatos.collect { c ->
+                [
+                        id            : c.id,
+                        nome          : c.nome,
+                        sobrenome     : c.sobrenome,
+                        email         : c.email,
+                        pais          : c.pais,
+                        cep           : c.cep,
+                        descricao     : c.descricao,
+                        dataNascimento: c.dataNascimento?.toString(),
+                        competencias  : c.competencias?.collect { it.nome } ?: []
+                ]
+            }
+
+            response.setStatus(HttpServletResponse.SC_OK) // HTTP 200
+            response.getWriter().write(JsonOutput.toJson(resposta))
+
+        } catch (Exception e) {
+            e.printStackTrace()
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR) // HTTP 500
+            response.getWriter().write(JsonOutput.toJson([erro: "Erro ao listar candidatos: " + e.message]))
         }
     }
 

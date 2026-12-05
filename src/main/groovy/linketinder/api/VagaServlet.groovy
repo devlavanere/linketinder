@@ -74,6 +74,36 @@ class VagaServlet extends HttpServlet {
         }
     }
 
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) {
+        setAccessControlHeaders(response)
+        response.setContentType("application/json")
+        response.setCharacterEncoding("UTF-8")
+
+        try {
+            def vagas = vagaController.listar()
+
+            def resposta = vagas.collect{ v ->
+                [
+                        id: v.id,
+                        idEmpresa: v.idEmpresa,
+                        titulo: v.nome,
+                        descricao: v.descricao,
+                        local: v.local,
+                        competencia: v.competencias?.collect{it.nome } ?:[]
+                ]
+            }
+
+            response.setStatus(HttpServletResponse.SC_OK) // HTTP 200
+            response.getWriter().write(JsonOutput.toJson(resposta))
+
+        } catch(Exception e) {
+            e.printStackTrace()
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR) // HTTP 500
+            response.getWriter().write(JsonOutput.toJson([erro: "Erro ao listar Vagas: " + e.message]))
+        }
+    }
+
     private void setAccessControlHeaders(HttpServletResponse response) {
         response.setHeader("Access-Control-Allow-Origin", "*")
         response.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
