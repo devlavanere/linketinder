@@ -1,11 +1,9 @@
-import './cadastro-empresa.css'
+import './cadastro-empresa.css';
 
-import { EmpresaLocalStorageService } from '../../services/EmpresaLocalStorageService';
+import { EmpresaApiService } from '../../services/EmpresaApiService';
 import { CadastroEmpresaController } from '../../controllers/CadastroEmpresaController';
 
-const servicoLocalStorage = new EmpresaLocalStorageService();
-
-// 2. Injeta o serviço no Controller (DIP)
-const controller = new CadastroEmpresaController(servicoLocalStorage);
+const servicoApi = new EmpresaApiService();
+const controller = new CadastroEmpresaController(servicoApi);
 
 controller.iniciar();

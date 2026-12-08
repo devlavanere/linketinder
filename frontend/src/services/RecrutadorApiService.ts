@@ -14,10 +14,10 @@ export class RecrutadorApiService {
 
             if (resposta.ok) {
                 return await resposta.json();
-            } else {
-                const erro = await resposta.json();
-                throw new Error(erro.erro || 'Erro ao listar recrutadores.');
             }
+
+            const erro = await resposta.json();
+            throw new Error(erro.erro || 'Erro ao listar recrutadores.');
         } catch (erro) {
             console.error('Falha de Comunicação ao listar recrutadores:', erro);
             throw erro;
@@ -49,14 +49,14 @@ export class RecrutadorApiService {
 
     async deletar(id: number): Promise<void> {
         try {
-            const resposta = await fetch(`${this.API_URL}/${id}`, {
+            const resposta = await fetch(`${this.API_URL}?id=${id}`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'
                 }
             });
 
-            if (!resposta.ok) {
+            if (!resposta.ok && resposta.status !== 204) {
                 const erro = await resposta.json();
                 throw new Error(erro.erro || 'Erro ao deletar recrutador.');
             }

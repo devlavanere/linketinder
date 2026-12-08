@@ -53,16 +53,19 @@ class EmpresaServlet extends HttpServlet {
             boolean sucesso = empresaController.cadastrar(nova)
 
             if (sucesso) {
-                response.setStatus(HttpServletResponse.SC_CREATED) // 201
-                response.getWriter().write(JsonOutput.toJson([mensagem: "Empresa cadastrada via Servlet com sucesso!"]))
+                response.setStatus(HttpServletResponse.SC_CREATED)
+                response.getWriter().write(JsonOutput.toJson([
+                        id      : nova.id,
+                        mensagem: "Empresa cadastrada via Servlet com sucesso!"
+                ]))
             } else {
-                response.setStatus(HttpServletResponse.SC_BAD_REQUEST) // 400
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST)
                 response.getWriter().write(JsonOutput.toJson([erro: "Falha na validacao das regras de negócio do Linketinder."]))
             }
 
         } catch (Exception e) {
             e.printStackTrace()
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR) // 500
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
             response.getWriter().write(JsonOutput.toJson([erro: "Erro interno no Servlet: " + e.message]))
         }
     }
@@ -76,29 +79,56 @@ class EmpresaServlet extends HttpServlet {
         try {
             def empresas = empresaController.listar()
 
+            // Princípio do Anonimato: não expõe nome, email, cnpj ou localização da empresa antes do match
             def resposta = empresas.collect { emp ->
                 [
                         id       : emp.id,
-                        nome     : emp.nome,
-                        email    : emp.email,
-                        pais     : emp.pais,
-                        cep      : emp.cep,
                         descricao: emp.descricao
                 ]
             }
 
-            response.setStatus(HttpServletResponse.SC_OK) // HTTP 200
+            response.setStatus(HttpServletResponse.SC_OK)
             response.getWriter().write(JsonOutput.toJson(resposta))
         } catch (Exception e) {
             e.printStackTrace()
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR) // HTTP 500
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
             response.getWriter().write(JsonOutput.toJson([erro: "Erro ao listar Empresas: " + e.message]))
+        }
+    }
+
+    @Override
+    protected void doDelete(HttpServletRequest request, HttpServletResponse response) {
+        setAccessControlHeaders(response)
+        response.setContentType("application/json")
+        response.setCharacterEncoding("UTF-8")
+
+        try {
+            String idStr = request.getParameter("id")
+            String cnpj = request.getParameter("cnpj")
+
+            boolean sucesso = false
+            if (idStr) {
+                sucesso = empresaController.deletarPorId(idStr as int)
+            } else if (cnpj) {
+                sucesso = empresaController.deletar(cnpj)
+            }
+
+            if (sucesso) {
+                response.setStatus(HttpServletResponse.SC_NO_CONTENT)
+            } else {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST)
+                response.getWriter().write(JsonOutput.toJson([erro: "Empresa não encontrada para exclusão."]))
+            }
+        } catch (Exception e) {
+            e.printStackTrace()
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
+            response.getWriter().write(JsonOutput.toJson([erro: "Erro ao deletar empresa: " + e.message]))
         }
     }
 
     private void setAccessControlHeaders(HttpServletResponse response) {
         response.setHeader("Access-Control-Allow-Origin", "*")
-        response.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+        response.setHeader("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS")
         response.setHeader("Access-Control-Allow-Headers", "Content-Type")
     }
 }

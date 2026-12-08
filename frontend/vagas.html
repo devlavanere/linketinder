@@ -3,30 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <title>Vagas Disponíveis</title>
-  
-  <!-- Chama o CSS Global -->
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
 
-  <div class="vagas-container">
-    <h2>Mural de Vagas</h2>
-    
-    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-      <!-- Usando as classes de botão que definidas no global -->
-      <button onclick="fazerLogout()" class="btn" style="background: #6c757d;">Sair (Logout)</button>
-      <button onclick="deletarMinhaConta()" class="btn-delete">Excluir Minha Conta</button>
-    </div>
-    
-    <a href="/index.html" style="display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none;">← Voltar para Home</a>
+<div class="vagas-container">
+  <h2>Mural de Vagas</h2>
 
-    <!-- TYPESCRIPT VAI INJETAR AS VAGAS AQUI -->
-    <div class="vagas-grid" id="lista-vagas">
-      <!-- O TS preencherá dinamicamente -->
+  <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+    <button onclick="fazerLogout()" class="btn" style="background: #6c757d;">Sair (Logout)</button>
+    <button onclick="deletarMinhaConta()" class="btn-delete">Excluir Minha Conta</button>
+  </div>
+
+  <a href="/index.html" style="display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none;">← Voltar para Home</a>
+
+  <div style="margin-bottom: 30px;">
+    <h3>Meus Matches (Empresas Reveladas)</h3>
+    <div id="lista-matches-candidato" class="vagas-grid">
+      <p>Carregando matches...</p>
     </div>
   </div>
 
-  <!-- Aponta para a nova pasta modular -->
-  <script type="module" src="/src/pages/vagas/vagas.ts"></script>
+  <h3>Vagas Disponíveis</h3>
+  <div class="vagas-grid" id="lista-vagas">
+    <p>Carregando vagas...</p>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/vagas/vagas.ts"></script>
 </body>
 </html>

@@ -20,26 +20,23 @@ class CandidatoServlet extends HttpServlet {
 
     @Override
     void init() {
-        // O init() roda uma única vez quando o Tomcat sobe o Servlet
         this.candidatoController = new CandidatoController()
     }
 
-    // 2. TRATATIVA DE CORS
     @Override
     protected void doOptions(HttpServletRequest request, HttpServletResponse response) {
         setAccessControlHeaders(response)
         response.setStatus(HttpServletResponse.SC_NO_CONTENT)
     }
 
-    // 3. O VERBO HTTP POST (Cadastrar)
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
         setAccessControlHeaders(response)
         request.setCharacterEncoding("UTF-8")
         response.setContentType("application/json")
+        response.setCharacterEncoding("UTF-8")
 
         try {
-            // Lê o JSON do corpo da requisição
             String jsonRecebido = request.getReader().getText()
 
             println "\n---> [Servlet] JSON Recebido em /api/candidatos:"
@@ -71,16 +68,19 @@ class CandidatoServlet extends HttpServlet {
             boolean sucesso = candidatoController.cadastrar(novo)
 
             if (sucesso) {
-                response.setStatus(HttpServletResponse.SC_CREATED) // HTTP 201
-                response.getWriter().write(JsonOutput.toJson([mensagem: "Candidato cadastrado via Servlet com sucesso!"]))
+                response.setStatus(HttpServletResponse.SC_CREATED)
+                response.getWriter().write(JsonOutput.toJson([
+                        id      : novo.id,
+                        mensagem: "Candidato cadastrado via Servlet com sucesso!"
+                ]))
             } else {
-                response.setStatus(HttpServletResponse.SC_BAD_REQUEST) // HTTP 400
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST)
                 response.getWriter().write(JsonOutput.toJson([erro: "Falha na validacao das regras de negócio do Linketinder."]))
             }
 
         } catch (Exception e) {
             e.printStackTrace()
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR) // HTTP 500
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
             response.getWriter().write(JsonOutput.toJson([erro: "Erro interno no Servlet: " + e.message]))
         }
     }
@@ -93,34 +93,59 @@ class CandidatoServlet extends HttpServlet {
 
         try {
             def candidatos = candidatoController.listar()
+            // Princípio do Anonimato: não expõe nome, sobrenome, email, cpf ou idade antes do match
             def resposta = candidatos.collect { c ->
                 [
-                        id            : c.id,
-                        nome          : c.nome,
-                        sobrenome     : c.sobrenome,
-                        email         : c.email,
-                        pais          : c.pais,
-                        cep           : c.cep,
-                        descricao     : c.descricao,
-                        dataNascimento: c.dataNascimento?.toString(),
-                        competencias  : c.competencias?.collect { it.nome } ?: []
+                        id          : c.id,
+                        pais        : c.pais,
+                        descricao   : c.descricao,
+                        competencias: c.competencias?.collect { it.nome } ?: []
                 ]
             }
 
-            response.setStatus(HttpServletResponse.SC_OK) // HTTP 200
+            response.setStatus(HttpServletResponse.SC_OK)
             response.getWriter().write(JsonOutput.toJson(resposta))
 
         } catch (Exception e) {
             e.printStackTrace()
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR) // HTTP 500
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
             response.getWriter().write(JsonOutput.toJson([erro: "Erro ao listar candidatos: " + e.message]))
         }
     }
 
-    // Método auxiliar para configurar o CORS
+    @Override
+    protected void doDelete(HttpServletRequest request, HttpServletResponse response) {
+        setAccessControlHeaders(response)
+        response.setContentType("application/json")
+        response.setCharacterEncoding("UTF-8")
+
+        try {
+            String idStr = request.getParameter("id")
+            String cpf = request.getParameter("cpf")
+
+            boolean sucesso = false
+            if (idStr) {
+                sucesso = candidatoController.deletarPorId(idStr as int)
+            } else if (cpf) {
+                sucesso = candidatoController.deletar(cpf)
+            }
+
+            if (sucesso) {
+                response.setStatus(HttpServletResponse.SC_NO_CONTENT)
+            } else {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST)
+                response.getWriter().write(JsonOutput.toJson([erro: "Candidato não encontrado para exclusão."]))
+            }
+        } catch (Exception e) {
+            e.printStackTrace()
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
+            response.getWriter().write(JsonOutput.toJson([erro: "Erro ao deletar candidato: " + e.message]))
+        }
+    }
+
     private void setAccessControlHeaders(HttpServletResponse response) {
         response.setHeader("Access-Control-Allow-Origin", "*")
-        response.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+        response.setHeader("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS")
         response.setHeader("Access-Control-Allow-Headers", "Content-Type")
     }
 }

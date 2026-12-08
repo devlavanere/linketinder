@@ -1,11 +1,12 @@
-import './cadastro-recrutador.css'
+import './cadastro-recrutador.css';
 
 import { RecrutadorApiService } from '../../services/RecrutadorApiService';
+import { AuthApiService } from '../../services/AuthApiService';
 import { CadastroRecrutadorController } from '../../controllers/CadastroRecrutadorController';
 
 const servicoApi = new RecrutadorApiService();
+const authService = new AuthApiService();
 
-// Injeta o serviço no Controller (DIP - Inversão de Dependência)
-const controller = new CadastroRecrutadorController(servicoApi);
+const controller = new CadastroRecrutadorController(servicoApi, authService);
 
 controller.iniciar();

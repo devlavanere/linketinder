@@ -1,46 +1,38 @@
-import type { ICandidato, IEmpresa } from '../models';
-import type { ICrudService } from '../services/interfaces/ICrudService';
 import type { IAuthService } from '../services/interfaces/IAuthService';
 
 export class LoginController {
-
     private authService: IAuthService;
-    private candidatoService: ICrudService<ICandidato>;
-    private empresaService: ICrudService<IEmpresa>;
 
-    constructor(
-        authService: IAuthService,
-        candidatoService: ICrudService<ICandidato>,
-        empresaService: ICrudService<IEmpresa>
-    ) {
+    constructor(authService: IAuthService) {
         this.authService = authService;
-        this.candidatoService = candidatoService;
-        this.empresaService = empresaService;
     }
 
     iniciar() {
         const form = document.getElementById('formLogin') as HTMLFormElement;
 
         if (form) {
-            form.addEventListener('submit', (event) => {
+            form.addEventListener('submit', async (event) => {
                 event.preventDefault();
-                const email = (document.getElementById('emailLogin') as HTMLInputElement).value;
+                const email = (document.getElementById('emailLogin') as HTMLInputElement).value.trim();
+                const senha = (document.getElementById('senhaLogin') as HTMLInputElement).value;
 
-                const logarCandidato = this.candidatoService.listar().find(c => c.email === email);
-                if (logarCandidato) {
-                    this.authService.login(logarCandidato.id, 'candidato');
-                    window.location.href = '/vagas.html';
-                    return;
+                try {
+                    const sessao = await this.authService.login(email, senha);
+
+                    if (!sessao) {
+                        alert('E-mail ou senha inválidos. Verifique seus dados ou cadastre-se!');
+                        return;
+                    }
+
+                    if (sessao.tipo === 'candidato') {
+                        window.location.href = '/vagas.html';
+                    } else {
+                        window.location.href = '/dashboard.html';
+                    }
+                } catch (erro) {
+                    console.error('Erro ao realizar login:', erro);
+                    alert('Não foi possível conectar ao servidor. Verifique se o Tomcat está rodando.');
                 }
-
-                const logarEmpresa = this.empresaService.listar().find(e => e.email === email);
-                if (logarEmpresa) {
-                    this.authService.login(logarEmpresa.id, 'empresa');
-                    window.location.href = '/dashboard.html';
-                    return;
-                }
-
-                alert('E-mail não encontrado. Verifique ou cadastre-se primeiro!');
             });
         }
     }

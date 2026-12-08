@@ -1,15 +1,16 @@
-import './vagas.css'
+import './vagas.css';
 
-import { VagaLocalStorageService } from '../../services/VagaLocalStorageService';
-import { AuthLocalStorageService } from '../../services/AuthLocalStorageService';
-import { CandidatoLocalStorageService } from '../../services/CandidatoLocalStorageService';
+import { VagaApiService } from '../../services/VagaApiService';
+import { AuthApiService } from '../../services/AuthApiService';
+import { CandidatoApiService } from '../../services/CandidatoApiService';
+import { MatchApiService } from '../../services/MatchApiService';
 import { VagasController } from '../../controllers/VagasController';
 
-const vagaService = new VagaLocalStorageService();
-const authService = new AuthLocalStorageService();
-const candidatoService = new CandidatoLocalStorageService();
+const vagaService = new VagaApiService();
+const authService = new AuthApiService();
+const candidatoService = new CandidatoApiService();
+const matchService = new MatchApiService();
 
-// 2. Injeta todos os serviços necessários no Controller
-const controller = new VagasController(vagaService, authService, candidatoService);
+const controller = new VagasController(vagaService, authService, candidatoService, matchService);
 
 controller.iniciar();

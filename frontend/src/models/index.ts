@@ -2,6 +2,7 @@ export interface IPessoa {
     id: string;
     nome: string;
     email: string;
+    senha?: string;
     estado: string;
     cep: string;
     descricao: string;
@@ -9,8 +10,10 @@ export interface IPessoa {
 }
 
 export interface ICandidato extends IPessoa {
+    sobrenome?: string;
     cpf: string;
-    idade: number;
+    dataNascimento?: string;
+    pais?: string;
 }
 
 export interface IEmpresa extends IPessoa {
@@ -23,7 +26,44 @@ export interface IVaga {
     idEmpresa: string;
     titulo: string;
     descricao: string;
+    local?: string;
     competencias: string[];
+}
+
+export interface ICompetencia {
+    id?: number;
+    nome: string;
+}
+
+export interface IUsuarioSessao {
+    id: string;
+    tipo: 'candidato' | 'empresa';
+    nome?: string;
+}
+
+export interface ICurtidaResposta {
+    match: boolean;
+    mensagem: string;
+}
+
+export interface IMatchCandidato {
+    idMatch: number;
+    idVaga: number;
+    tituloVaga: string;
+    idEmpresa: number;
+    nomeEmpresa: string;
+    emailEmpresa: string;
+    descricaoEmpresa: string;
+}
+
+export interface IMatchEmpresa {
+    idMatch: number;
+    idVaga: number;
+    tituloVaga: string;
+    idCandidato: number;
+    nomeCandidato: string;
+    emailCandidato: string;
+    descricaoCandidato: string;
 }
 
 export interface IRecrutador {

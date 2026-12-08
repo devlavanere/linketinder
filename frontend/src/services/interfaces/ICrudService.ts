@@ -1,5 +1,5 @@
 export interface ICrudService<T> {
-    listar(): T[];
-    adicionar(item: T): void;
-    deletar(id: string): void;
+    listar(): Promise<T[]>;
+    adicionar(item: T): Promise<number | void>;
+    deletar(id: string): Promise<void>;
 }

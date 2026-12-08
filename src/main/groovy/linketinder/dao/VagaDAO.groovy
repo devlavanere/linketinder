@@ -11,16 +11,23 @@ import java.sql.SQLException
 
 class VagaDAO implements ICrudDAO<Vaga, Integer> {
 
+    @Override
     void inserir(Vaga v) {
         String sql = "INSERT INTO vagas (nome, descricao, local, id_empresa) VALUES (?, ?, ?, ?)"
         try {
             ConnectionFactory.instance.criarConexao("POSTGRES").withCloseable { Connection conn ->
-                conn.prepareStatement(sql).withCloseable { PreparedStatement stmt ->
+                conn.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS).withCloseable { PreparedStatement stmt ->
                     stmt.setString(1, v.nome)
                     stmt.setString(2, v.descricao)
                     stmt.setString(3, v.local)
                     stmt.setInt(4, v.idEmpresa)
                     stmt.executeUpdate()
+
+                    ResultSet rsKeys = stmt.getGeneratedKeys()
+                    if (rsKeys.next()) {
+                        v.id = rsKeys.getInt(1)
+                        salvarCompetencias(conn, v.id, v.competencias)
+                    }
                 }
             }
         } catch (SQLException erro) {
@@ -28,6 +35,44 @@ class VagaDAO implements ICrudDAO<Vaga, Integer> {
         }
     }
 
+    private void salvarCompetencias(Connection conn, int idVaga, List<Competencia> competencias) throws SQLException {
+        if (competencias == null || competencias.isEmpty()) return
+
+        String sqlBuscaComp = "SELECT id FROM competencias WHERE LOWER(nome) = LOWER(?)"
+        String sqlInsereComp = "INSERT INTO competencias (nome) VALUES (?)"
+        String sqlVinculo = "INSERT INTO vaga_competencia (id_vaga, id_competencia) VALUES (?, ?) ON CONFLICT DO NOTHING"
+
+        for (Competencia comp : competencias) {
+            String nomeLimpo = comp.nome?.trim()
+            if (!nomeLimpo) continue
+            int idComp = -1
+
+            conn.prepareStatement(sqlBuscaComp).withCloseable { stmt ->
+                stmt.setString(1, nomeLimpo)
+                ResultSet rs = stmt.executeQuery()
+                if (rs.next()) idComp = rs.getInt("id")
+            }
+
+            if (idComp == -1) {
+                conn.prepareStatement(sqlInsereComp, java.sql.Statement.RETURN_GENERATED_KEYS).withCloseable { stmt ->
+                    stmt.setString(1, nomeLimpo)
+                    stmt.executeUpdate()
+                    ResultSet rsKeys = stmt.getGeneratedKeys()
+                    if (rsKeys.next()) idComp = rsKeys.getInt(1)
+                }
+            }
+
+            if (idComp != -1) {
+                conn.prepareStatement(sqlVinculo).withCloseable { stmt ->
+                    stmt.setInt(1, idVaga)
+                    stmt.setInt(2, idComp)
+                    stmt.executeUpdate()
+                }
+            }
+        }
+    }
+
+    @Override
     List<Vaga> listar() {
         List<Vaga> lista = []
         String sql = "SELECT * FROM vagas"
@@ -36,9 +81,7 @@ class VagaDAO implements ICrudDAO<Vaga, Integer> {
                 conn.prepareStatement(sql).withCloseable { PreparedStatement stmt ->
                     ResultSet rs = stmt.executeQuery()
                     while (rs.next()) {
-                        // Método mapeador (DRY)
                         Vaga vaga = mapearVaga(rs)
-                        // A relação N:N pertence à Vaga
                         vaga.competencias = buscarCompetenciasDaVaga(conn, vaga.id)
                         lista.add(vaga)
                     }
@@ -78,6 +121,7 @@ class VagaDAO implements ICrudDAO<Vaga, Integer> {
         return competencias
     }
 
+    @Override
     boolean deletar(Integer idVaga) {
         String sql = "DELETE FROM vagas WHERE id = ?"
         try {

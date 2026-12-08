@@ -2,15 +2,25 @@ import type { IRecrutadorCadastro } from '../models';
 import { RegexValidator } from '../validators/RegexValidator';
 import { DocumentValidator } from '../validators/DocumentValidator';
 import { RecrutadorApiService } from '../services/RecrutadorApiService';
+import type { IAuthService } from '../services/interfaces/IAuthService';
 
 export class CadastroRecrutadorController {
     private recrutadorService: RecrutadorApiService;
+    private authService: IAuthService;
 
-    constructor(service: RecrutadorApiService) {
+    constructor(service: RecrutadorApiService, authService: IAuthService) {
         this.recrutadorService = service;
+        this.authService = authService;
     }
 
     iniciar() {
+        const currentUser = this.authService.getCurrentUser();
+        if (!currentUser || currentUser.tipo !== 'empresa') {
+            alert('Acesso negado. Faça login como Empresa!');
+            window.location.href = '/login.html';
+            return;
+        }
+
         const form = document.getElementById('form-recrutador') as HTMLFormElement;
 
         if (form) {
@@ -44,12 +54,12 @@ export class CadastroRecrutadorController {
                 const novoRecrutador: IRecrutadorCadastro = {
                     nome,
                     email,
-                    cpf,
+                    cpf: cpf.replace(/\D/g, ''),
                     senha,
                     dataNascimento,
                     areaRecrutamento,
                     descricao,
-                    idEmpresa: 1
+                    idEmpresa: Number(currentUser.id)
                 };
 
                 try {
@@ -58,7 +68,8 @@ export class CadastroRecrutadorController {
                     window.location.href = '/dashboard.html';
                 } catch (erro) {
                     console.error('Erro ao cadastrar recrutador:', erro);
-                    alert('Erro ao cadastrar recrutador. Verifique os dados e tente novamente.');
+                    const mensagem = erro instanceof Error ? erro.message : 'Verifique os dados e tente novamente.';
+                    alert(`Erro ao cadastrar recrutador: ${mensagem}`);
                 }
             });
         }
@@ -78,11 +89,11 @@ export class CadastroRecrutadorController {
         const hoje = new Date();
         let idade = hoje.getFullYear() - nascimento.getFullYear();
         const mesDiferenca = hoje.getMonth() - nascimento.getMonth();
-        
+
         if (mesDiferenca < 0 || (mesDiferenca === 0 && hoje.getDate() < nascimento.getDate())) {
             idade--;
         }
-        
+
         return idade >= 18;
     }
 }

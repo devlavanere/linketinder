@@ -1,22 +1,22 @@
 import type { IEmpresa } from '../models';
-import type { ICrudService } from "./interfaces/ICrudService.ts";
+import type { ICrudService } from './interfaces/ICrudService';
 
 export class EmpresaLocalStorageService implements ICrudService<IEmpresa> {
     private readonly KEY = 'linketinder_empresas';
 
-    listar(): IEmpresa[] {
+    async listar(): Promise<IEmpresa[]> {
         const data = localStorage.getItem(this.KEY);
         return data ? JSON.parse(data) : [];
     }
 
-    adicionar(empresa: IEmpresa): void {
-        const lista = this.listar();
+    async adicionar(empresa: IEmpresa): Promise<void> {
+        const lista = await this.listar();
         lista.push(empresa);
         localStorage.setItem(this.KEY, JSON.stringify(lista));
     }
 
-    deletar(id: string): void {
-        const lista = this.listar();
+    async deletar(id: string): Promise<void> {
+        const lista = await this.listar();
         const novaLista = lista.filter(c => c.id !== id);
         localStorage.setItem(this.KEY, JSON.stringify(novaLista));
     }

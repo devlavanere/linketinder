@@ -1,24 +1,23 @@
-import type { IVaga } from "../models";
-import type { ICrudService } from "./interfaces/ICrudService.ts";
+import type { IVaga } from '../models';
+import type { ICrudService } from './interfaces/ICrudService';
 
 export class VagaLocalStorageService implements ICrudService<IVaga> {
     private readonly KEY = 'linketinder_vaga';
 
-    listar(): IVaga[] {
+    async listar(): Promise<IVaga[]> {
         const data = localStorage.getItem(this.KEY);
         return data ? JSON.parse(data) : [];
     }
 
-    adicionar(candidato: IVaga): void {
-        const lista = this.listar();
-        lista.push(candidato);
+    async adicionar(vaga: IVaga): Promise<void> {
+        const lista = await this.listar();
+        lista.push(vaga);
         localStorage.setItem(this.KEY, JSON.stringify(lista));
     }
 
-    deletar(id: string): void {
-        const lista = this.listar();
+    async deletar(id: string): Promise<void> {
+        const lista = await this.listar();
         const novaLista = lista.filter(c => c.id !== id);
         localStorage.setItem(this.KEY, JSON.stringify(novaLista));
     }
 }
-

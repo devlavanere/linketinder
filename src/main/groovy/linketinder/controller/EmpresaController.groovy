@@ -33,4 +33,13 @@ class EmpresaController {
             return false
         }
     }
+
+    boolean deletarPorId(int id) {
+        try {
+            return new EmpresaDAO().deletarPorId(id)
+        } catch (Exception e) {
+            println "Erro ao deletar empresa por ID: " + e.message
+            return false
+        }
+    }
 }

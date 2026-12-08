@@ -33,6 +33,7 @@ class CandidatoDAO implements ICrudDAO<Candidato, String> {
                     ResultSet rsKeys = stmt.getGeneratedKeys()
                     if (rsKeys.next()) {
                         int idCandidatoGerado = rsKeys.getInt(1)
+                        c.id = idCandidatoGerado
                         salvarCompetencias(conn, idCandidatoGerado, c.competencias)
                     }
                 }
@@ -151,6 +152,22 @@ class CandidatoDAO implements ICrudDAO<Candidato, String> {
             return deletado
         } catch (SQLException erro) {
             throw new RuntimeException("Falha ao deletar o candidato no banco de dados.", erro)
+        }
+    }
+
+    boolean deletarPorId(int id) {
+        String sql = "DELETE FROM candidatos WHERE id = ?"
+        try {
+            boolean deletado = false
+            ConnectionFactory.instance.criarConexao("POSTGRES").withCloseable { Connection conn ->
+                conn.prepareStatement(sql).withCloseable { PreparedStatement stmt ->
+                    stmt.setInt(1, id)
+                    deletado = (stmt.executeUpdate() > 0)
+                }
+            }
+            return deletado
+        } catch (SQLException erro) {
+            throw new RuntimeException("Falha ao deletar o candidato por ID.", erro)
         }
     }
 }

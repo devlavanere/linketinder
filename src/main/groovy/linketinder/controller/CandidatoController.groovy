@@ -33,4 +33,13 @@ class CandidatoController {
             return false
         }
     }
+
+    boolean deletarPorId(int id) {
+        try {
+            return new CandidatoDAO().deletarPorId(id)
+        } catch(Exception e) {
+            println "Erro ao deletar candidato por ID: " + e.message
+            return false
+        }
+    }
 }

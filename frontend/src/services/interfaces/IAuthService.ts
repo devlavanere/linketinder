@@ -1,5 +1,7 @@
+import type { IUsuarioSessao } from '../../models';
+
 export interface IAuthService {
-    login(id: string, tipo: 'candidato' | 'empresa'): void;
-    getCurrentUser(): { id: string, tipo: 'candidato' | 'empresa' } | null;
+    login(credencial: string, senhaOuTipo: string): Promise<IUsuarioSessao | null>;
+    getCurrentUser(): IUsuarioSessao | null;
     logout(): void;
 }

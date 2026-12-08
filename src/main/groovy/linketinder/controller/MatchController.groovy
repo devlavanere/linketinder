@@ -1,31 +1,33 @@
 package linketinder.controller
 
 import linketinder.dao.CurtidaDAO
+import linketinder.dao.RecrutadorDAO
 import linketinder.service.MatchService
 
 class MatchController {
     private MatchService matchService
+    private CurtidaDAO curtidaDao
 
     MatchController() {
-        // Injetando o DAO concreto (CurtidaDao) no Service, respeitando o contrato IMatchDAO
-        this.matchService = new MatchService(new CurtidaDAO())
+        this.curtidaDao = new CurtidaDAO()
+        this.matchService = new MatchService(this.curtidaDao, new RecrutadorDAO())
     }
 
     boolean candidatoCurteVaga(int idCandidato, int idVaga) {
-        try {
-            return matchService.candidatoCurteVaga(idCandidato, idVaga)
-        } catch (Exception e) {
-            println "Erro ao processar a curtida do candidato: " + e.message
-            return false
-        }
+        return matchService.candidatoCurteVaga(idCandidato, idVaga)
     }
 
     boolean empresaCurteCandidato(int idEmpresa, int idCandidato) {
-        try {
-            return matchService.empresaCurteCandidato(idEmpresa, idCandidato)
-        } catch (Exception e) {
-            println "Erro ao processar a avaliação da empresa: " + e.message
-            return false
-        }
+        return matchService.empresaCurteCandidato(idEmpresa, idCandidato)
+    }
+
+    boolean recrutadorCurteCandidato(int idRecrutador, int idCandidato) {
+        return matchService.recrutadorCurteCandidato(idRecrutador, idCandidato)
+    }
+
+    List listarMatches(String tipo, int id) {
+        if (tipo == "candidato") return curtidaDao.listarMatchesCandidato(id)
+        if (tipo == "empresa") return curtidaDao.listarMatchesEmpresa(id)
+        throw new IllegalArgumentException("Tipo de perfil inválido para listar matches.")
     }
 }

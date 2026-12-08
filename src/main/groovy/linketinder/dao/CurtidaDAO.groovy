@@ -116,4 +116,73 @@ class CurtidaDAO implements IMatchDAO {
             stmt.executeUpdate()
         }
     }
+
+    List listarMatchesCandidato(int idCandidato) {
+        List resultado = []
+        String sql = """
+            SELECT m.id AS id_match, v.id AS id_vaga, v.nome AS titulo_vaga,
+                   e.id AS id_empresa, e.nome AS nome_empresa, e.email AS email_empresa, e.descricao AS descricao_empresa
+            FROM matches m
+            JOIN vagas v ON m.id_vaga = v.id
+            JOIN empresas e ON v.id_empresa = e.id
+            WHERE m.id_candidato = ?
+        """
+        try {
+            ConnectionFactory.instance.criarConexao("POSTGRES").withCloseable { Connection conn ->
+                conn.prepareStatement(sql).withCloseable { PreparedStatement stmt ->
+                    stmt.setInt(1, idCandidato)
+                    ResultSet rs = stmt.executeQuery()
+                    while (rs.next()) {
+                        resultado.add([
+                                idMatch         : rs.getInt("id_match"),
+                                idVaga          : rs.getInt("id_vaga"),
+                                tituloVaga      : rs.getString("titulo_vaga"),
+                                idEmpresa       : rs.getInt("id_empresa"),
+                                nomeEmpresa     : rs.getString("nome_empresa"),
+                                emailEmpresa    : rs.getString("email_empresa"),
+                                descricaoEmpresa: rs.getString("descricao_empresa")
+                        ])
+                    }
+                }
+            }
+        } catch (SQLException erro) {
+            throw new RuntimeException("Falha ao listar matches do candidato.", erro)
+        }
+        return resultado
+    }
+
+    List listarMatchesEmpresa(int idEmpresa) {
+        List resultado = []
+        String sql = """
+            SELECT m.id AS id_match, v.id AS id_vaga, v.nome AS titulo_vaga,
+                   c.id AS id_candidato, c.nome AS nome_candidato, c.sobrenome AS sobrenome_candidato,
+                   c.email AS email_candidato, c.descricao AS descricao_candidato
+            FROM matches m
+            JOIN vagas v ON m.id_vaga = v.id
+            JOIN candidatos c ON m.id_candidato = c.id
+            WHERE v.id_empresa = ?
+        """
+        try {
+            ConnectionFactory.instance.criarConexao("POSTGRES").withCloseable { Connection conn ->
+                conn.prepareStatement(sql).withCloseable { PreparedStatement stmt ->
+                    stmt.setInt(1, idEmpresa)
+                    ResultSet rs = stmt.executeQuery()
+                    while (rs.next()) {
+                        resultado.add([
+                                idMatch           : rs.getInt("id_match"),
+                                idVaga            : rs.getInt("id_vaga"),
+                                tituloVaga        : rs.getString("titulo_vaga"),
+                                idCandidato       : rs.getInt("id_candidato"),
+                                nomeCandidato     : "${rs.getString('nome_candidato')} ${rs.getString('sobrenome_candidato')}".trim(),
+                                emailCandidato    : rs.getString("email_candidato"),
+                                descricaoCandidato: rs.getString("descricao_candidato")
+                        ])
+                    }
+                }
+            }
+        } catch (SQLException erro) {
+            throw new RuntimeException("Falha ao listar matches da empresa.", erro)
+        }
+        return resultado
+    }
 }

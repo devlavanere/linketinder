@@ -1,25 +1,27 @@
-import './dashboard.css'
+import './dashboard.css';
 
-import { AuthLocalStorageService } from '../../services/AuthLocalStorageService';
-import { EmpresaLocalStorageService } from '../../services/EmpresaLocalStorageService';
-import { CandidatoLocalStorageService } from '../../services/CandidatoLocalStorageService';
-import { VagaLocalStorageService } from '../../services/VagaLocalStorageService';
+import { AuthApiService } from '../../services/AuthApiService';
+import { EmpresaApiService } from '../../services/EmpresaApiService';
+import { CandidatoApiService } from '../../services/CandidatoApiService';
+import { VagaApiService } from '../../services/VagaApiService';
 import { RecrutadorApiService } from '../../services/RecrutadorApiService';
+import { MatchApiService } from '../../services/MatchApiService';
 import { DashboardController } from '../../controllers/DashboardController';
 
-const authService = new AuthLocalStorageService();
-const empresaService = new EmpresaLocalStorageService();
-const candidatoService = new CandidatoLocalStorageService();
-const vagaService = new VagaLocalStorageService();
+const authService = new AuthApiService();
+const empresaService = new EmpresaApiService();
+const candidatoService = new CandidatoApiService();
+const vagaService = new VagaApiService();
 const recrutadorService = new RecrutadorApiService();
+const matchService = new MatchApiService();
 
-// 2. Injeta no Controller (DIP Aplicado)
 const controller = new DashboardController(
     authService,
     empresaService,
     candidatoService,
     vagaService,
-    recrutadorService
+    recrutadorService,
+    matchService
 );
 
 controller.iniciar();
