@@ -104,6 +104,15 @@ Para atender aos requisitos do desafio **K2-T4**, a comunicação entre Frontend
 - **Visão do Candidato (Pré-Match):** As vagas são exibidas no Mural com **"🏢 Empresa Confidencial"**, mostrando apenas título, local da vaga, descrição e competências exigidas — sem expor nome da empresa, CNPJ, e-mail ou localização cadastral da empresa.
 - **Pós-Match:** Quando há interesse mútuo registrado em `curtidas_candidatos` e `curtidas_empresas`, o sistema gera o registro em `matches` e libera nome e e-mail para contato direto entre as partes.
 
+### Índice de Afinidade (K1-T7)
+Para potencializar a qualidade dos matches mantendo o **recrutamento às cegas**, foi implementado o cálculo de afinidade percentual (`%`) entre candidato e empresa em ambas as visões do sistema:
+
+- **Lógica de Rastreio e Cálculo (`AfinidadeService`):** Seguindo o Princípio da Responsabilidade Única (SRP) e a Inversão de Dependência (DIP), o serviço `frontend/src/services/AfinidadeService.ts` agrega e normaliza (*case-insensitive*) as competências exigidas em todas as vagas de cada empresa e calcula a aderência do candidato sobre o conjunto de competências da empresa:
+    - `Afinidade (%) = Math.round((competências em comum / total de competências da empresa) * 100)`
+    - Classificação visual por faixa: **Alta** (`≥ 70%`, verde), **Média** (`40%–69%`, laranja) e **Baixa** (`< 40%`, cinza).
+- **Mural de Vagas — Visão do Candidato (`VagasController`):** Cada anúncio exibe o selo e a barra de progresso com a porcentagem de afinidade do candidato logado em relação à empresa detentora da vaga, com listagem ordenada da maior para a menor afinidade e preservando `"🏢 Empresa Confidencial"` antes do match.
+- **Dashboard Corporativo — Visão da Empresa (`DashboardController`):** Requisito opcional implementado exibindo a porcentagem de afinidade em cada card do banco de talentos, ordenado pelos perfis mais aderentes e preservando `"Candidato Anônimo"` antes do match.
+
 ### Arquitetura de Dados (PostgreSQL)
 A modelagem seguiu as regras de normalização (1FN até 3FN), incluindo tabelas associativas N:N (`candidato_competencia`, `vaga_competencia`), tabelas de interesse e cruzamento (`curtidas_candidatos`, `curtidas_empresas`, `matches`) e delegação corporativa (`recrutadores`). O detalhamento e scripts DDL/DML encontram-se na [Pasta Database](./database).
 
@@ -119,8 +128,9 @@ A modelagem seguiu as regras de normalização (1FN até 3FN), incluindo tabelas
 - **Cadastro de Candidato (`cadastro-candidato.html`):** Coleta dados pessoais, consulta competências existentes no banco (`GET /api/competencias`) e vincula habilidades selecionadas ou digitadas (`POST /api/competencias`).
 - **Cadastro de Empresa (`cadastro-empresa.html`):** Cadastro corporativo integrado via `POST /api/empresas`.
 - **Login (`login.html`):** Autenticação unificada para candidatos e empresas via `POST /api/login`.
-- **Mural de Vagas (`vagas.html`):** Listagem de vagas confidenciais, registro de interesse ("Tenho Interesse") e exibição dos Matches confirmados com dados da empresa revelados.
-- **Dashboard Corporativo (`dashboard.html`):** Publicação/exclusão de vagas, avaliação anônima de candidatos, gestão de recrutadores vinculados, revelação de candidatos após Match e gráfico dinâmico (**Chart.js**) de competências mais populares.
+- **Mural de Vagas (`vagas.html`):** Listagem de vagas confidenciais com índice de afinidade (%) e ordenação por aderência, registro de interesse ("Tenho Interesse") e exibição dos Matches confirmados com dados da empresa revelados.
+- **Dashboard Corporativo (`dashboard.html`):** Publicação/exclusão de vagas, avaliação anônima de candidatos com índice de afinidade (%), gestão de recrutadores vinculados, revelação de candidatos após Match e gráfico dinâmico (**Chart.js**) de competências mais populares.
+
 
 ---
 

@@ -54,3 +54,51 @@ body {
     font-size: 18px; 
     padding: 15px 30px; 
 }
+
+/* Indicador de Afinidade (K1-T7) */
+.afinidade-box {
+    margin: 10px 0 14px 0;
+}
+
+.afinidade-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.afinidade-badge {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.afinidade-barra {
+    width: 100%;
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.afinidade-preenchimento {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.afinidade-alta {
+    background-color: #28a745;
+}
+
+.afinidade-media {
+    background-color: #fd7e14;
+}
+
+.afinidade-baixa {
+    background-color: #6c757d;
+}
