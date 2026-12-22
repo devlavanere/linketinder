@@ -3,6 +3,7 @@ import type { ICrudService } from '../services/interfaces/ICrudService';
 import type { IAuthService } from '../services/interfaces/IAuthService';
 import { RecrutadorApiService } from '../services/RecrutadorApiService';
 import { MatchApiService } from '../services/MatchApiService';
+import { AfinidadeService } from '../services/AfinidadeService';
 import Chart from 'chart.js/auto';
 
 export class DashboardController {
@@ -12,6 +13,7 @@ export class DashboardController {
     private vagaService: ICrudService<IVaga>;
     private recrutadorService: RecrutadorApiService;
     private matchService: MatchApiService;
+    private afinidadeService: AfinidadeService;
 
     constructor(
         authService: IAuthService,
@@ -19,7 +21,8 @@ export class DashboardController {
         candidatoService: ICrudService<ICandidato>,
         vagaService: ICrudService<IVaga>,
         recrutadorService: RecrutadorApiService,
-        matchService: MatchApiService
+        matchService: MatchApiService,
+        afinidadeService: AfinidadeService
     ) {
         this.authService = authService;
         this.empresaService = empresaService;
@@ -27,6 +30,7 @@ export class DashboardController {
         this.vagaService = vagaService;
         this.recrutadorService = recrutadorService;
         this.matchService = matchService;
+        this.afinidadeService = afinidadeService;
     }
 
     async iniciar() {
@@ -42,17 +46,32 @@ export class DashboardController {
         this.configurarAcoesGlobais(currentUser.id, idEmpresa);
         this.configurarFormularioVaga(currentUser.id);
 
-        const candidatos = await this.renderizarCandidatos();
+        const minhasVagas = await this.carregarVagasDaEmpresa(currentUser.id);
+        const skillsEmpresa = this.afinidadeService
+            .extrairCompetenciasPorEmpresa(minhasVagas)
+            .get(currentUser.id) ?? [];
+
+        const candidatos = await this.renderizarCandidatos(skillsEmpresa);
         this.renderizarGrafico(candidatos);
+        this.renderizarVagas(minhasVagas);
 
         await Promise.all([
             this.renderizarMatches(idEmpresa),
-            this.renderizarVagas(currentUser.id),
             Number.isNaN(idEmpresa) ? Promise.resolve() : this.carregarRecrutadores(idEmpresa)
         ]);
     }
 
-    private async renderizarCandidatos(): Promise<ICandidato[]> {
+    private async carregarVagasDaEmpresa(empresaId: string): Promise<IVaga[]> {
+        try {
+            const todasVagas = await this.vagaService.listar();
+            return todasVagas.filter(v => v.idEmpresa === empresaId);
+        } catch (erro) {
+            console.error('Erro ao carregar vagas da empresa:', erro);
+            return [];
+        }
+    }
+
+    private async renderizarCandidatos(skillsEmpresa: string[]): Promise<ICandidato[]> {
         const gridCandidatos = document.getElementById('lista-candidatos');
         try {
             const candidatos = await this.candidatoService.listar();
@@ -61,11 +80,35 @@ export class DashboardController {
                 if (candidatos.length === 0) {
                     gridCandidatos.innerHTML = '<p>Nenhum candidato cadastrado ainda.</p>';
                 } else {
-                    gridCandidatos.innerHTML = candidatos.map(candidato => {
+                    const candidatosComAfinidade = candidatos
+                        .map(candidato => ({
+                            candidato,
+                            afinidade: this.afinidadeService.calcular(candidato.competencias, skillsEmpresa)
+                        }))
+                        .sort((a, b) => b.afinidade - a.afinidade);
+
+                    gridCandidatos.innerHTML = candidatosComAfinidade.map(({ candidato, afinidade }) => {
                         const tagsHTML = candidato.competencias.map(comp => `<span class="tag">${comp}</span>`).join('');
+                        const nivel = this.afinidadeService.obterNivel(afinidade);
+                        const avisoSemVagas = skillsEmpresa.length === 0
+                            ? '<small style="color: #6c757d;">Publique uma vaga com competências para calcular afinidade.</small>'
+                            : '';
+
                         return `
-                            <div class="card" title="Resumo Profissional:\n${candidato.descricao}\n\nOBS: A identidade será revelada apenas após o Match!">
+                            <div class="card" title="Resumo Profissional:\n${candidato.descricao}\n\nAfinidade com sua empresa: ${afinidade}%\nOBS: A identidade será revelada apenas após o Match!">
                                 <h3>Candidato Anônimo</h3>
+
+                                <div class="afinidade-box">
+                                    <div class="afinidade-header">
+                                        <span>Afinidade com sua empresa</span>
+                                        <span class="afinidade-badge afinidade-${nivel}">${afinidade}%</span>
+                                    </div>
+                                    <div class="afinidade-barra">
+                                        <div class="afinidade-preenchimento afinidade-${nivel}" style="width: ${afinidade}%;"></div>
+                                    </div>
+                                    ${avisoSemVagas}
+                                </div>
+
                                 <p>${candidato.descricao}</p>
                                 <div class="tags">${tagsHTML}</div>
                                 <button class="btn" style="margin-top: 15px;" onclick="curtirCandidato('${candidato.id}')">
@@ -139,29 +182,22 @@ export class DashboardController {
         }
     }
 
-    private async renderizarVagas(empresaId: string) {
+    private renderizarVagas(minhasVagas: IVaga[]) {
         const gridVagasProprias = document.getElementById('lista-vagas-proprias');
         if (!gridVagasProprias) return;
 
-        try {
-            const todasVagas = await this.vagaService.listar();
-            const minhasVagas = todasVagas.filter(v => v.idEmpresa === empresaId);
-
-            if (minhasVagas.length === 0) {
-                gridVagasProprias.innerHTML = '<p>Você ainda não publicou nenhuma vaga.</p>';
-            } else {
-                gridVagasProprias.innerHTML = minhasVagas.map(vaga => `
-                    <div style="background: #f8f9fa; padding: 15px; margin-bottom: 10px; border-radius: 5px; border-left: 4px solid #dc3545;">
-                        <h4 style="margin: 0 0 6px 0;">${vaga.titulo} <small style="color: #666;">(${vaga.local ?? 'Remoto'})</small></h4>
-                        <p style="margin: 0 0 10px 0; font-size: 14px;">${vaga.descricao}</p>
-                        <button onclick="deletarMinhaVaga('${vaga.id}')" class="btn-delete">Apagar Vaga</button>
-                    </div>
-                `).join('');
-            }
-        } catch (erro) {
-            console.error('Erro ao carregar vagas:', erro);
-            gridVagasProprias.innerHTML = '<p>Erro ao carregar vagas.</p>';
+        if (minhasVagas.length === 0) {
+            gridVagasProprias.innerHTML = '<p>Você ainda não publicou nenhuma vaga.</p>';
+            return;
         }
+
+        gridVagasProprias.innerHTML = minhasVagas.map(vaga => `
+            <div style="background: #f8f9fa; padding: 15px; margin-bottom: 10px; border-radius: 5px; border-left: 4px solid #dc3545;">
+                <h4 style="margin: 0 0 6px 0;">${vaga.titulo} <small style="color: #666;">(${vaga.local ?? 'Remoto'})</small></h4>
+                <p style="margin: 0 0 10px 0; font-size: 14px;">${vaga.descricao}</p>
+                <button onclick="deletarMinhaVaga('${vaga.id}')" class="btn-delete">Apagar Vaga</button>
+            </div>
+        `).join('');
     }
 
     private renderizarGrafico(candidatos: ICandidato[]) {

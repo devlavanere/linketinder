@@ -2,23 +2,27 @@ import type { IVaga, ICandidato } from '../models';
 import type { ICrudService } from '../services/interfaces/ICrudService';
 import type { IAuthService } from '../services/interfaces/IAuthService';
 import { MatchApiService } from '../services/MatchApiService';
+import { AfinidadeService } from '../services/AfinidadeService';
 
 export class VagasController {
     private vagaService: ICrudService<IVaga>;
     private authService: IAuthService;
     private candidatoService: ICrudService<ICandidato>;
     private matchService: MatchApiService;
+    private afinidadeService: AfinidadeService;
 
     constructor(
         vagaService: ICrudService<IVaga>,
         authService: IAuthService,
         candidatoService: ICrudService<ICandidato>,
-        matchService: MatchApiService
+        matchService: MatchApiService,
+        afinidadeService: AfinidadeService
     ) {
         this.vagaService = vagaService;
         this.authService = authService;
         this.candidatoService = candidatoService;
         this.matchService = matchService;
+        this.afinidadeService = afinidadeService;
     }
 
     async iniciar() {
@@ -35,7 +39,7 @@ export class VagasController {
 
         await Promise.all([
             this.renderizarMatches(idCandidato),
-            this.renderizarVagas()
+            this.renderizarVagas(currentUser.id)
         ]);
     }
 
@@ -65,25 +69,52 @@ export class VagasController {
         }
     }
 
-    private async renderizarVagas() {
+    private async renderizarVagas(candidatoId: string) {
         const gridContainer = document.getElementById('lista-vagas');
         if (!gridContainer) return;
 
         try {
-            const vagas = await this.vagaService.listar();
+            const [vagas, candidatos] = await Promise.all([
+                this.vagaService.listar(),
+                this.candidatoService.listar()
+            ]);
 
             if (vagas.length === 0) {
                 gridContainer.innerHTML = '<p>Nenhuma vaga publicada no momento. Volte mais tarde!</p>';
                 return;
             }
 
-            gridContainer.innerHTML = vagas.map(vaga => {
+            const candidatoLogado = candidatos.find(c => c.id === candidatoId);
+            const skillsCandidato = candidatoLogado?.competencias ?? [];
+            const mapaSkillsEmpresas = this.afinidadeService.extrairCompetenciasPorEmpresa(vagas);
+
+            const vagasComAfinidade = vagas
+                .map(vaga => {
+                    const skillsEmpresa = mapaSkillsEmpresas.get(vaga.idEmpresa) ?? [];
+                    const afinidade = this.afinidadeService.calcular(skillsCandidato, skillsEmpresa);
+                    return { vaga, afinidade };
+                })
+                .sort((a, b) => b.afinidade - a.afinidade);
+
+            gridContainer.innerHTML = vagasComAfinidade.map(({ vaga, afinidade }) => {
                 const tagsHTML = vaga.competencias.map(comp => `<span class="tag">${comp}</span>`).join('');
+                const nivel = this.afinidadeService.obterNivel(afinidade);
 
                 return `
-                    <div class="card-vaga" title="Detalhes da Vaga:\n${vaga.descricao}\n\nLocal: ${vaga.local ?? 'Remoto'}\nObs: A empresa será revelada apenas após o Match!">
-                        <div class="empresa-anonima">🏢 Empresa Confidencial</div>
+                    <div class="card-vaga" title="Detalhes da Vaga:\n${vaga.descricao}\n\nLocal: ${vaga.local ?? 'Remoto'}\nAfinidade com a empresa: ${afinidade}%\nObs: A empresa será revelada apenas após o Match!">
+                        <div class="empresa-anonima">Empresa Confidencial</div>
                         <h3>${vaga.titulo}</h3>
+
+                        <div class="afinidade-box">
+                            <div class="afinidade-header">
+                                <span>Afinidade com a empresa</span>
+                                <span class="afinidade-badge afinidade-${nivel}">${afinidade}%</span>
+                            </div>
+                            <div class="afinidade-barra">
+                                <div class="afinidade-preenchimento afinidade-${nivel}" style="width: ${afinidade}%;"></div>
+                            </div>
+                        </div>
+
                         <p><strong>Local:</strong> ${vaga.local ?? 'Remoto'}</p>
                         <p>${vaga.descricao}</p>
                         <div class="tags">${tagsHTML}</div>
