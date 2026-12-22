@@ -8,6 +8,10 @@ e este projeto adota [SemVer](https://semver.org/lang/pt-BR/) para versionamento
 ## [Não lançado]
 
 ### Adicionado
+- **Índice de Afinidade (`K1-T7`) — Serviço:** Criado `AfinidadeService` (`frontend/src/services/AfinidadeService.ts`) para agregar competências das vagas por empresa, normalizar nomes e calcular o percentual de afinidade e nível visual (`alta`, `media`, `baixa`).
+- **Índice de Afinidade — Mural de Vagas:** Exibição de badge e barra de progresso de afinidade (%) com a empresa detentora em cada card de vaga (`VagasController.ts` e `vagas.ts`), com ordenação decrescente e anonimato pré-match preservado.
+- **Índice de Afinidade — Dashboard da Empresa (Opcional):** Exibição de badge e barra de progresso de afinidade (%) em cada card de `"Candidato Anônimo"` (`DashboardController.ts` e `dashboard.ts`), ordenado por maior compatibilidade.
+- **Estilos de Afinidade:** Adicionadas classes `.afinidade-*` em `frontend/src/style.css` compartilhadas entre mural de vagas e dashboard.
 - Página `cadastro-recrutador.html` (`frontend/cadastro-recrutador.html`) — Formulário semântico de cadastro de recrutador com campos: nome, e-mail, CPF, senha (type="password"), data de nascimento (type="date"), área de recrutamento e descrição. Redireciona para o dashboard após sucesso.
 - Classe `CadastroRecrutadorController` (`frontend/src/controllers/CadastroRecrutadorController.ts`) — Controller com validações fortes alinhadas ao backend: nome (RegexValidator), e-mail (RegexValidator), CPF com dígitos verificadores (DocumentValidator), senha forte (≥8 caracteres com maiúscula, minúscula, número e caractere especial) e idade ≥18 anos calculada a partir da data de nascimento. Chama `RecrutadorApiService.adicionar()` e redireciona para `dashboard.html` em caso de sucesso.
 - Composition Root `cadastroRecrutador.ts` (`frontend/src/pages/cadastroRecrutador/cadastroRecrutador.ts`) — Instancia o `RecrutadorApiService`, injeta no `CadastroRecrutadorController` via construtor (DIP) e chama `iniciar()`.
@@ -29,6 +33,7 @@ e este projeto adota [SemVer](https://semver.org/lang/pt-BR/) para versionamento
 - Testes Spock do `RecrutadorDTO` (`linketinder.model.RecrutadorDTOSpec`) — 3 testes BDD validando o Princípio do Anonimato: conversão `toDTO()` retorna apenas dados públicos (id, nome, areaRecrutamento, descricao, idEmpresa), verificação de que `RecrutadorDTO` não possui propriedades sensíveis (cpf, senha, dataNascimento) via reflexão, e serialização JSON via `JsonOutput` confirmando que as chaves "cpf", "senha" e "dataNascimento" não aparecem na string JSON resultante.
 
 ### Modificado
+- `README.md` — Documentada a feature de Índice de Afinidade (K1-T7), estratégia de cálculo e impacto nas telas do frontend.
 - Dashboard da empresa (`frontend/dashboard.html` e `frontend/src/controllers/DashboardController.ts`) — Adicionada seção "Meus Recrutadores" com `div#recrutadores-grid` que exibe os recrutadores vinculados à empresa logada como cards dinâmicos, mostrando nome, área de recrutamento e descrição. O `DashboardController` agora recebe o `RecrutadorApiService` via injeção de dependência (DIP) e chama `carregarRecrutadores(idEmpresa)` ao iniciar, consumindo o endpoint GET `/api/recrutadores?idEmpresa=${idEmpresa}` do backend.
 - Composition Root do Dashboard (`frontend/src/pages/dashboard/dashboard.ts`) — Instancia o `RecrutadorApiService` e o injeta como quinto argumento do construtor do `DashboardController`, mantendo os serviços anteriores intactos.
 - Interface `IMatchDAO` (`linketinder.dao.interfaces.IMatchDAO`) — Adicionada assinatura `curtirCandidato(int idEmpresa, int idCandidato, Integer idRecrutador)` para suportar a rastreabilidade opcional do recrutador na curtida.
